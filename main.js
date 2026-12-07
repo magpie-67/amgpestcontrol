@@ -49,17 +49,38 @@
     var list = doc.querySelector('[data-nav-list]');
     if (!toggle || !list) return;
 
+    var label = toggle.querySelector('.nav-toggle__text');
+    var header = toggle.closest('.site-header');
+
     function isOpen() { return toggle.getAttribute('aria-expanded') === 'true'; }
     function open() {
       toggle.setAttribute('aria-expanded', 'true');
       list.classList.add('is-open');
+      root.classList.add('menu-open');
+      if (label) label.textContent = 'Close';
     }
     function close(returnFocus) {
       if (!isOpen()) return;
       toggle.setAttribute('aria-expanded', 'false');
       list.classList.remove('is-open');
+      root.classList.remove('menu-open');
+      if (label) label.textContent = 'Menu';
       if (returnFocus) toggle.focus();
     }
+
+    // Keep Tab inside the full-screen menu while it's open.
+    doc.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || !isOpen()) return;
+      var items = Array.prototype.filter.call(
+        header.querySelectorAll('a[href], button'),
+        function (el) { return el.offsetParent !== null || el === toggle; });
+      if (!items.length) return;
+      var first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    // Choosing a link on this page (or any link) closes the menu.
+    list.addEventListener('click', function (e) { if (e.target.closest('a')) close(false); });
 
     toggle.addEventListener('click', function () {
       if (isOpen()) { close(false); } else { open(); }
@@ -201,7 +222,7 @@
 
   /* ---------- Pill sliders: header nav (desktop) and the services jump bar ---------- */
   function pillSlider(track, isActive) {
-    var links = track.querySelectorAll('a');
+    var links = track.querySelectorAll('a:not(.nav-cta)');
     if (!links.length) return null;
     var pill = doc.createElement('span');
     pill.className = 'nav-pill';
