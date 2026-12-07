@@ -894,7 +894,7 @@ p + h3, ul + h3 { margin-top: 1.6rem; }
 @media (max-width: 1099px) {
   .hero { display: block; min-height: 0; }
   .hero::before { display: none; }
-  .hero__media { position: relative; inset: auto; z-index: 0; aspect-ratio: 16 / 9; overflow: hidden; }
+  .hero__media { position: relative; inset: auto; z-index: 0; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
   .hero__media::after {
     content: ""; position: absolute; inset: 0;
     background: linear-gradient(0deg, var(--polo-black) 0%, rgba(22, 23, 27, .6) 18%, rgba(22, 23, 27, 0) 42%);
@@ -904,8 +904,8 @@ p + h3, ul + h3 { margin-top: 1.6rem; }
   .hero__content > * { max-width: 40rem; }
 }
 @media (max-width: 700px) {
-  .hero__media { aspect-ratio: 4 / 5; max-height: 60svh; }
-  .hero__media img { object-position: 50% 15%; }
+  .hero__media { aspect-ratio: auto; width: 100%; left: auto; height: min(100vw, 62svh); }
+  .hero__media img { object-position: 50% 40%; }
   .hero__content { margin-top: -1.75rem; padding-bottom: 2.5rem; }
 }
 /* Desktop: a true split, copy left, crew right */
