@@ -36,3 +36,4 @@ Google Business Profile, Facebook, Instagram and TikTok weren't needed: the site
 | pest-termites-close-up.jpg | https://amgpest.com.au/wp-content/uploads/2025/09/Termites-1.jpg | Own site | Probably stock. Confirm licence |
 | termites-on-damaged-timber.jpg | https://amgpest.com.au/wp-content/uploads/2025/08/392.jpeg | Own site | Probably stock. Confirm licence |
 | pest-silverfish.jpg | https://amgpest.com.au/wp-content/uploads/2025/09/Silverfish.jpg | Own site | Probably stock. Confirm licence |
+| thermal-camera-inspection-scan.jpg | https://amgpest.com.au/wp-content/uploads/2025/09/Flir_Scan_02.png | Own site | Thermal camera in an empty room. **Probably stock.** Confirm licence. Section copy is backed by two customer reviews on amgpest.com.au that mention Ali's thermal imaging camera |
