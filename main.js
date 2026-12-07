@@ -1,0 +1,150 @@
+/* A.M.G Pest Management — one script for every page. No dependencies. */
+(function () {
+  'use strict';
+
+  /* Single source of truth for the Google review count (live 6 Dec 2026). */
+  var REVIEW_COUNT = 884;
+
+  var doc = document;
+  var root = doc.documentElement;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var coarsePointer = window.matchMedia('(hover: none), (pointer: coarse)');
+  var motionOK = !reduceMotion.matches;
+
+  /* ---------- Review count ---------- */
+  Array.prototype.forEach.call(doc.querySelectorAll('[data-review-count]'), function (el) {
+    el.textContent = String(REVIEW_COUNT);
+  });
+
+  /* ---------- SMS links: body separator for iOS vs everything else ---------- */
+  (function () {
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var sep = isIOS ? '&' : '?';
+    Array.prototype.forEach.call(doc.querySelectorAll('a[data-sms]'), function (a) {
+      var href = a.getAttribute('href');
+      var m = href.match(/^sms:([^?&]+)[?&]+body=(.*)$/);
+      if (m) a.setAttribute('href', 'sms:' + m[1] + sep + 'body=' + m[2]);
+    });
+  })();
+
+  /* ---------- Sticky header border after scroll ---------- */
+  (function () {
+    var header = doc.querySelector('[data-header]');
+    if (!header) return;
+    var ticking = false;
+    function update() {
+      header.classList.toggle('is-scrolled', window.scrollY > 4);
+      ticking = false;
+    }
+    window.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
+  })();
+
+  /* ---------- Mobile nav toggle ---------- */
+  (function () {
+    var toggle = doc.querySelector('[data-nav-toggle]');
+    var list = doc.querySelector('[data-nav-list]');
+    if (!toggle || !list) return;
+
+    function isOpen() { return toggle.getAttribute('aria-expanded') === 'true'; }
+    function open() {
+      toggle.setAttribute('aria-expanded', 'true');
+      list.classList.add('is-open');
+    }
+    function close(returnFocus) {
+      if (!isOpen()) return;
+      toggle.setAttribute('aria-expanded', 'false');
+      list.classList.remove('is-open');
+      if (returnFocus) toggle.focus();
+    }
+
+    toggle.addEventListener('click', function () {
+      if (isOpen()) { close(false); } else { open(); }
+    });
+    doc.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isOpen()) close(true);
+    });
+    doc.addEventListener('click', function (e) {
+      if (isOpen() && !list.contains(e.target) && !toggle.contains(e.target)) close(true);
+    });
+    window.matchMedia('(min-width: 900px)').addEventListener('change', function (mq) {
+      if (mq.matches) close(false);
+    });
+  })();
+
+  /* ---------- Smooth scroll for on-page anchors (off under reduced motion) ---------- */
+  doc.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!a) return;
+    var id = a.getAttribute('href').slice(1);
+    var target = id && doc.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+    if (history.pushState) history.pushState(null, '', '#' + id);
+  });
+
+  /* ---------- Scroll reveal (skipped entirely under reduced motion) ---------- */
+  if (motionOK && 'IntersectionObserver' in window) {
+    root.classList.add('motion-ok');
+    var revealIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          revealIO.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    Array.prototype.forEach.call(doc.querySelectorAll('.reveal'), function (el) { revealIO.observe(el); });
+  }
+
+  /* ---------- Crosshair lock-on: labels + touch support ---------- */
+  (function () {
+    var cards = doc.querySelectorAll('.pest-card[data-pest]');
+    if (!cards.length) return;
+
+    Array.prototype.forEach.call(cards, function (card) {
+      var label = card.querySelector('.lock-label');
+      if (label) {
+        label.textContent = 'Locked on: ' + card.getAttribute('data-pest') +
+          ' — covered in ' + card.getAttribute('data-service') + '.';
+      }
+      // A tap shows the lock-on immediately, before the link navigates.
+      card.addEventListener('touchstart', function () { setLocked(card); }, { passive: true });
+    });
+
+    function setLocked(card) {
+      Array.prototype.forEach.call(cards, function (c) { c.classList.toggle('is-locked', c === card); });
+    }
+
+    // On touch screens there's no hover, so the card crossing the middle of
+    // the screen locks on as you scroll.
+    if (coarsePointer.matches && 'IntersectionObserver' in window) {
+      var lockIO = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) { setLocked(entry.target); }
+          else { entry.target.classList.remove('is-locked'); }
+        });
+      }, { rootMargin: '-42% 0px -42% 0px', threshold: 0 });
+      Array.prototype.forEach.call(cards, function (c) { lockIO.observe(c); });
+    }
+  })();
+
+  /* ---------- Filmstrip pause / play ---------- */
+  (function () {
+    var btn = doc.querySelector('[data-film-toggle]');
+    if (!btn) return;
+    var strip = btn.closest('.filmstrip');
+    if (!motionOK) { btn.hidden = true; return; }
+    btn.addEventListener('click', function () {
+      var paused = strip.classList.toggle('is-paused');
+      btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      btn.textContent = paused ? 'Play photos' : 'Pause photos';
+    });
+  })();
+})();
