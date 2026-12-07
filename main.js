@@ -91,6 +91,18 @@
 
   /* ---------- Scroll reveal (skipped entirely under reduced motion) ---------- */
   if (motionOK && 'IntersectionObserver' in window) {
+    // Grids reveal card by card instead of all at once.
+    Array.prototype.forEach.call(doc.querySelectorAll(
+      '.pest-grid, .signs__list, .licence-list, .prevent__list'), function (grid) {
+      grid.classList.remove('reveal');
+      Array.prototype.forEach.call(grid.children, function (child) { child.classList.add('reveal'); });
+    });
+    // Each reveal waits a beat behind the sibling before it (staggered entrance).
+    Array.prototype.forEach.call(doc.querySelectorAll('.reveal'), function (el) {
+      var i = 0, prev = el.previousElementSibling;
+      while (prev) { if (prev.classList.contains('reveal')) i++; prev = prev.previousElementSibling; }
+      el.style.setProperty('--i', String(Math.min(i, 6)));
+    });
     root.classList.add('motion-ok');
     var revealIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
@@ -102,6 +114,58 @@
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
     Array.prototype.forEach.call(doc.querySelectorAll('.reveal'), function (el) { revealIO.observe(el); });
   }
+
+  /* ---------- Hero headline: split into words for the staggered entrance ---------- */
+  (function () {
+    var h1 = doc.querySelector('.hero h1');
+    if (!h1 || !motionOK) return;
+    var i = 0;
+    function wrap(node) {
+      var span = doc.createElement('span');
+      span.className = 'word';
+      span.style.setProperty('--i', String(i++));
+      return span;
+    }
+    Array.prototype.slice.call(h1.childNodes).forEach(function (node) {
+      if (node.nodeType === 3) {
+        var frag = doc.createDocumentFragment();
+        node.textContent.split(/(\s+)/).forEach(function (part) {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(doc.createTextNode(part)); return; }
+          var w = wrap(); w.textContent = part; frag.appendChild(w);
+        });
+        h1.replaceChild(frag, node);
+      } else if (node.nodeType === 1) {
+        var w = wrap(); h1.replaceChild(w, node); w.appendChild(node);
+      }
+    });
+    h1.classList.add('is-split');
+  })();
+
+  /* ---------- Count-up for the review count and the 5.0 rating ---------- */
+  (function () {
+    if (!motionOK || !('IntersectionObserver' in window)) return;
+    var targets = doc.querySelectorAll('.hero [data-review-count], .stat [data-review-count], .stat__big');
+    if (!targets.length) return;
+    function run(el) {
+      var end = parseFloat(el.textContent);
+      var decimals = (el.textContent.split('.')[1] || '').length;
+      var start = performance.now(), dur = 1600;
+      function tick(now) {
+        var t = Math.min(1, (now - start) / dur);
+        var eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = (end * eased).toFixed(decimals);
+        if (t < 1) window.requestAnimationFrame(tick);
+      }
+      window.requestAnimationFrame(tick);
+    }
+    var countIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { run(entry.target); countIO.unobserve(entry.target); }
+      });
+    }, { threshold: 0.6 });
+    Array.prototype.forEach.call(targets, function (el) { countIO.observe(el); });
+  })();
 
   /* ---------- Crosshair lock-on: labels + touch support ---------- */
   (function () {
