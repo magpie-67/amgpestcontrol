@@ -158,6 +158,84 @@
     }
   }
 
+  /* ---------- Copy phone number (site-features #7: "Copied") ---------- */
+  function initCopy() {
+    var btns = doc.querySelectorAll('[data-copy]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function () {
+        var btn = this, text = btn.getAttribute('data-copy');
+        var label = btn.querySelector('.copy-btn__text');
+        var status = btn.parentNode.querySelector('[data-copy-status]');
+        var done = function (ok) {
+          btn.classList.toggle('is-copied', ok);
+          if (label) label.textContent = ok ? 'Copied' : 'Press Ctrl+C';
+          if (status) status.textContent = ok ? 'Phone number copied' : 'Copy blocked. Select the number and copy it.';
+          clearTimeout(btn._t);
+          btn._t = setTimeout(function () {
+            btn.classList.remove('is-copied');
+            if (label) label.textContent = 'Copy';
+            if (status) status.textContent = '';
+          }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+        } else { done(false); }
+      });
+    }
+  }
+
+  /* ---------- GSAP: masked heading reveal + timeline fill ----------
+     Content is complete without JS or GSAP; motion only adds to it.
+     Under reduced motion nothing animates and the timeline shows fully reached. */
+  function initMotion() {
+    var timeline = doc.querySelector('[data-timeline]');
+    var steps = timeline ? timeline.querySelectorAll('.timeline__step') : [];
+    var markAll = function () { for (var i = 0; i < steps.length; i++) steps[i].classList.add('is-reached'); };
+    if (!window.gsap || !window.ScrollTrigger) { markAll(); return; }
+    var gsap = window.gsap;
+    gsap.registerPlugin(window.ScrollTrigger);
+    var mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: reduce)', markAll);
+
+    mm.add('(prefers-reduced-motion: no-preference)', function () {
+      /* Section headings rise word by word through a mask (plain-text h2s only). */
+      var heads = doc.querySelectorAll('main h2:not(.visually-hidden)');
+      for (var i = 0; i < heads.length; i++) {
+        var h = heads[i];
+        if (h.children.length || h.closest('.band--dark.guarantee')) continue;
+        var words = h.textContent.trim().split(/\s+/);
+        h.setAttribute('aria-label', h.textContent.trim());
+        h.innerHTML = words.map(function (w) { return '<span class="w" aria-hidden="true"><span>' + w.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span></span>'; }).join(' ');
+        h.classList.add('split-heading');
+        gsap.from(h.querySelectorAll('.w > span'), {
+          yPercent: 110, duration: 0.7, ease: 'power3.out', stagger: 0.04,
+          scrollTrigger: { trigger: h, start: 'top 85%', once: true }
+        });
+      }
+
+      /* Timeline: the red line fills with scroll; each crosshair locks on as the line reaches it. */
+      if (timeline) {
+        var fill = timeline.querySelector('.timeline__fill');
+        var desktop = window.matchMedia('(min-width: 56em)').matches;
+        var prop = desktop ? 'scaleX' : 'scaleY';
+        var from = {}; from[prop] = 0;
+        var to = { ease: 'none', scrollTrigger: {
+          trigger: timeline, start: 'top 75%', end: 'bottom 55%', scrub: 0.4,
+          onUpdate: function (self) {
+            for (var j = 0; j < steps.length; j++) {
+              var at = steps.length > 1 ? j / (steps.length - 1) : 0;
+              steps[j].classList.toggle('is-reached', self.progress >= at - 0.001);
+            }
+          }
+        } };
+        to[prop] = 1;
+        gsap.fromTo(fill, from, to);
+      }
+    });
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { window.ScrollTrigger.refresh(); });
+  }
+
   function init() {
     fillReviewCount();
     initHeader();
@@ -166,6 +244,8 @@
     initReveal();
     initLockOn();
     initSms();
+    initCopy();
+    initMotion();
   }
 
   if (doc.readyState === 'loading') {

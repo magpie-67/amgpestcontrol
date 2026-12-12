@@ -1110,3 +1110,96 @@ strong { font-weight: 600; }
 
 .credit { margin-top: 1rem; font-size: 0.8rem; color: var(--muted); }
 .credit a { color: var(--muted); }
+
+/* =====================================================================
+   Skills upgrade (web-build-stack + site-features + scroll-progress-timeline)
+   One motion language: cubic-bezier(.22,1,.36,1), 150-300ms UI, GSAP for scroll.
+   ===================================================================== */
+
+:root { --ease-out: cubic-bezier(.22, 1, .36, 1); }
+
+/* ---------- Pest grid: photo-led tiles, names on the photo ---------- */
+.pest-card__link { background: var(--polo-black); border-color: var(--polo-black); }
+.pest-card__media { aspect-ratio: 4 / 5; }
+.pest-card__media img { transition: transform 300ms var(--ease-out); }
+.pest-card__link:hover .pest-card__media img,
+.pest-card__link:focus-visible .pest-card__media img { transform: scale(1.03); }
+.pest-card__body {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 3.5rem 1.1rem 1.1rem;
+  background: linear-gradient(to top, rgba(22, 23, 27, .92) 30%, rgba(22, 23, 27, 0));
+  color: var(--white);
+}
+.pest-card__name { color: var(--white); font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.pest-card__note { color: var(--muted-dark); }
+.pest-card__link.is-locked { outline: 3px solid var(--amg-red); outline-offset: -3px; }
+@media (min-width: 56em) {
+  .pest-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 39.99em) {
+  .pest-card__media { aspect-ratio: 3 / 4; }
+  .pest-card__body { padding: 2.5rem .75rem .8rem; }
+  .pest-card__note { display: none; }
+}
+
+/* ---------- How a job runs: scroll-progress timeline with crosshair dots ---------- */
+.timeline { position: relative; margin-top: 2.5rem; --dot: 2.75rem; }
+.timeline__track {
+  position: absolute; left: calc(var(--dot) / 2 - 1px); top: calc(var(--dot) / 2);
+  bottom: calc(var(--dot) / 2); width: 3px; background: var(--canopy-alloy); border-radius: 3px;
+}
+.timeline__fill {
+  position: absolute; inset: 0; background: var(--amg-red); border-radius: inherit;
+  transform-origin: top; transform: scaleY(1);
+}
+.timeline__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2.25rem; }
+.timeline__step { position: relative; padding-left: calc(var(--dot) + 1.25rem); max-width: 34rem; }
+.timeline__dot {
+  position: absolute; left: 0; top: 0; width: var(--dot); height: var(--dot);
+  color: var(--canopy-alloy); background: var(--white); border-radius: 50%;
+  stroke-width: 6; transition: color 250ms var(--ease-out), transform 250ms var(--ease-out);
+}
+.timeline__step.is-reached .timeline__dot { color: var(--amg-red); transform: rotate(45deg); }
+.timeline__step h3 { margin: .45rem 0 .35rem; font-size: clamp(1.25rem, 2.2vw, 1.6rem); }
+@media (min-width: 56em) {
+  .timeline__track { left: calc(var(--dot) / 2); right: calc(100% / 3 - var(--dot) / 2); top: calc(var(--dot) / 2 - 1px); bottom: auto; width: auto; height: 3px; }
+  .timeline__fill { transform-origin: left; transform: scaleX(1); }
+  .timeline__steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
+  .timeline__step { padding: calc(var(--dot) + 1.25rem) 1rem 0 0; }
+}
+
+/* ---------- Thermal camera ---------- */
+.thermal .media-frame { border-radius: var(--radius); }
+.thermal .quote { border-left-color: var(--amg-red); }
+.thermal .quote p { color: var(--white); }
+.thermal .quote footer { color: var(--muted-dark); }
+.text-link--light { color: var(--white); }
+
+/* ---------- Spot us + service area ---------- */
+.spot h2 { font-size: clamp(1.6rem, 3.2vw, 2.4rem); line-height: 1.12; }
+.phone-row { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1rem; margin: 1.5rem 0 1rem; }
+
+/* site-features #7: "Copied" (fixed width, check swap, aria-live) */
+.copy-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-width: 7.5rem; min-height: 44px; padding: 0 .9rem;
+  border: 2px solid var(--polo-black); border-radius: var(--radius);
+  background: transparent; color: var(--polo-black);
+  font: 600 1rem var(--font-body); cursor: pointer;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.copy-btn:hover { background: var(--polo-black); color: var(--white); }
+.copy-btn:active { transform: scale(.97); }
+.copy-btn svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.copy-btn__check { display: none; }
+.copy-btn.is-copied { border-color: #15803d; color: #15803d; background: transparent; }
+.copy-btn.is-copied .copy-btn__icon { display: none; }
+.copy-btn.is-copied .copy-btn__check { display: block; }
+
+/* ---------- Masked heading reveal (GSAP adds .split-heading) ---------- */
+.split-heading .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.split-heading .w > span { display: inline-block; will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pest-card__media img, .timeline__dot, .copy-btn { transition: none; }
+}
